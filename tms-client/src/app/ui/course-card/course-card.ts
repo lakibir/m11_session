@@ -12,4 +12,5 @@ import { Course } from '../../models/course.model';
 export class CourseCardComponent {
   course = input.required<Course>();
   enrollClicked = output<Course>();
+  deleteClicked = output<Course>();
 }
