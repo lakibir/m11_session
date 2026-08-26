@@ -2,6 +2,7 @@ using Asp.Versioning;
 using FluentValidation;
 using MediatR;
 using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Authentication.JwtBearer; // JWT Bearer support
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.CookiePolicy;
 using Microsoft.AspNetCore.Http;
@@ -13,10 +14,12 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.IdentityModel.Tokens; // Fixes TokenValidationParameters & SymmetricSecurityKey
 using Microsoft.OpenApi;
 using Scalar.AspNetCore;
 using System;
 using System.IO;
+using System.Text; // Fixes Encoding.UTF8
 using System.Threading.Channels;
 using System.Threading.RateLimiting;
 using TmsApi.Api.ExceptionHandlers;
@@ -48,7 +51,7 @@ builder.Services.AddControllers(options =>
     options.Filters.Add<AuditLogFilter>();
 });
 
-// Exercise 2 Step 3: Configure ASP.NET Core Identity Core
+// Configure ASP.NET Core Identity Core
 builder.Services.AddIdentityCore<TmsUser>(options =>
 {
     // Enterprise Password Policy
@@ -65,7 +68,32 @@ builder.Services.AddIdentityCore<TmsUser>(options =>
 .AddRoles<IdentityRole>()
 .AddEntityFrameworkStores<TmsDbContext>();
 
-builder.Services.AddAuthentication();
+// Registered JWT Authentication & TokenService below
+builder.Services.AddScoped<TokenService>();
+
+var jwtKey = builder.Configuration["Jwt:Key"]
+    ?? throw new InvalidOperationException(
+        "Jwt:Key is not configured. Store it with dotnet user-secrets for local development.");
+
+builder.Services.AddAuthentication(options =>
+{
+    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+})
+.AddJwtBearer(options =>
+{
+    options.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidateIssuer = true,
+        ValidateAudience = true,
+        ValidateLifetime = true,
+        ValidateIssuerSigningKey = true,
+        ValidIssuer = builder.Configuration["Jwt:Issuer"],
+        ValidAudience = builder.Configuration["Jwt:Audience"],
+        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey))
+    };
+});
+
 builder.Services.AddAuthorization();
 
 builder.Services.AddSingleton<EnrollmentWorker>();
@@ -193,7 +221,6 @@ var isLocalHost = builder.Environment.IsDevelopment() ||
 
 var isLocalDevelopment = isLocalHost || builder.Environment.IsDevelopment() || builder.Environment.IsEnvironment("Local");
 
-// Localhost must be treated as local even when the host is running under Production mode.
 var antiForgeryCookieSameSite = isLocalDevelopment ? SameSiteMode.Lax : SameSiteMode.None;
 var antiForgeryCookieSecurePolicy = isLocalDevelopment ? CookieSecurePolicy.None : CookieSecurePolicy.SameAsRequest;
 

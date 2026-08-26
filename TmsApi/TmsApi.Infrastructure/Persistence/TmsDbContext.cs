@@ -12,11 +12,19 @@ public class TmsDbContext : IdentityDbContext<TmsUser>
     public DbSet<Student> Students => Set<Student>();
     public DbSet<Course> Courses => Set<Course>();
     public DbSet<Enrollment> Enrollments => Set<Enrollment>();
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         // Crucial: Call base method first to ensure default Identity entity mappings are registered
         base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<RefreshToken>(entity =>
+        {
+            entity.HasIndex(refreshToken => refreshToken.Token).IsUnique();
+            entity.Property(refreshToken => refreshToken.Token).IsRequired();
+            entity.Property(refreshToken => refreshToken.UserId).IsRequired();
+        });
 
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(TmsDbContext).Assembly);
     }
