@@ -10,8 +10,8 @@
     <div class="login-card">
       <h2>Cookie-backed login</h2>
 
-      <label for="username">Username</label>
-      <input id="username" type="text" [value]="username()" (input)="username.set($any($event.target).value)" />
+      <label for="email">Email</label>
+      <input id="email" type="email" [value]="email()" (input)="email.set($any($event.target).value)" />
 
       <label for="password">Password</label>
       <input id="password" type="password" [value]="password()" (input)="password.set($any($event.target).value)" />

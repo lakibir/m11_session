@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { roleGuard } from './guards/role.guard';
 
 export const routes: Routes = [
   {
@@ -49,6 +50,21 @@ export const routes: Routes = [
       import(
         './features/instructor-dashboard/instructor-dashboard'
       ).then((m) => m.InstructorDashboardComponent),
+  },
+  {
+    path: 'admin/courses',
+    loadComponent: () =>
+      import('./features/instructor-dashboard/instructor-dashboard').then(
+        (m) => m.InstructorDashboardComponent
+      ),
+    canActivate: [roleGuard('Admin')],
+  },
+  {
+    path: 'unauthorized',
+    loadComponent: () =>
+      import('./features/unauthorized/unauthorized.component').then(
+        (m) => m.UnauthorizedComponent
+      ),
   },
   { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
 ];

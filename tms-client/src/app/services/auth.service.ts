@@ -1,43 +1,59 @@
-import { inject, signal } from '@angular/core';
+import { inject, signal, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
-import { Service } from '@angular/core';
 import { environment } from '../../environments/environment';
 
 export interface TmsUser {
+  email: string;
   displayName: string;
   role: string;
 }
 
 export interface LoginRequest {
-  username: string;
+  email: string;
   password: string;
 }
 
-@Service()
+export interface AuthResponse {
+  accessToken: string;
+  refreshToken: string;
+}
+
+@Injectable({ providedIn: 'root' })
 export class AuthService {
   private http = inject(HttpClient);
+  private accessToken = signal<string | null>(null);
   currentUser = signal<TmsUser | null>(null);
+
+  getAccessToken(): string | null {
+    return this.accessToken();
+  }
 
   hasRole(role: string): boolean {
     const user = this.currentUser();
     return user?.role === role || user?.role === 'Admin';
   }
 
-  async login(credentials: LoginRequest) {
-    await firstValueFrom(
-      this.http.post<void>(`${environment.apiUrl}/auth/login`, credentials)
+  async login(credentials: LoginRequest): Promise<void> {
+    const res = await firstValueFrom(
+      this.http.post<AuthResponse>(`${environment.apiUrl}/auth/login`, credentials)
     );
 
-    const user = await firstValueFrom(
-      this.http.get<TmsUser>(`${environment.apiUrl}/auth/me`)
-    );
+    this.accessToken.set(res.accessToken);
 
-    this.currentUser.set(user);
+    const payload = JSON.parse(atob(res.accessToken.split('.')[1]));
+    this.currentUser.set({
+      email: payload.email || payload.sub,
+      displayName: payload.name || payload.email || 'User',
+      role:
+        payload['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'] ||
+        payload.role ||
+        'Student',
+    });
   }
 
-  async logout() {
-    await firstValueFrom(this.http.post<void>(`${environment.apiUrl}/auth/logout`, {}));
+  logout(): void {
+    this.accessToken.set(null);
     this.currentUser.set(null);
   }
 }

@@ -12,4 +12,6 @@ public record CreateCourseRequest
 
     [Range(1, 200)]
     public int MaxCapacity { get; init; }
+
+    public string? InstructorId { get; init; }
 }

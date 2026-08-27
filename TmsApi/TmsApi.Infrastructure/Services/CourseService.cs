@@ -31,7 +31,8 @@ public class CourseService(TmsDbContext context, ILogger<CourseService> logger) 
         {
             Code = request.Code,
             Title = request.Title,
-            MaxCapacity = request.MaxCapacity
+            MaxCapacity = request.MaxCapacity,
+            InstructorId = request.InstructorId
         };
 
         context.Courses.Add(course);

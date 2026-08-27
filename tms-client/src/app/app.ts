@@ -14,7 +14,7 @@ export class App {
   private readonly authService = inject(AuthService);
   private readonly http = inject(HttpClient);
 
-  readonly username = signal('admin');
+  readonly email = signal('admin@example.com');
   readonly password = signal('Password123!');
   readonly status = signal('Not authenticated');
   readonly currentUser = this.authService.currentUser;
@@ -23,7 +23,7 @@ export class App {
   async login(): Promise<void> {
     try {
       await this.authService.login({
-        username: this.username(),
+        email: this.email(),
         password: this.password(),
       });
 

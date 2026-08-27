@@ -1,8 +1,13 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.EntityFrameworkCore;
 using TmsApi.Application.DTOs;
 using TmsApi.Application.Interfaces;
+using TmsApi.Domain.Entities;
+using TmsApi.Infrastructure.Persistence;
 
 namespace TmsApi.Api.Controllers;
 [ApiController]
@@ -12,7 +17,9 @@ namespace TmsApi.Api.Controllers;
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
 public class CoursesController(
     ICourseService courseService,
-    LinkGenerator linkGenerator) : ControllerBase
+    LinkGenerator linkGenerator,
+    TmsDbContext context,
+    IAuthorizationService authorizationService) : ControllerBase
 {
     [HttpGet]
     [ProducesResponseType(typeof(PagedResponse<CourseResponseDto>), StatusCodes.Status200OK)]
@@ -65,6 +72,7 @@ public class CoursesController(
     }
 
     [HttpPost]
+    [Authorize(Roles = "Instructor,Admin")]
     [ProducesResponseType(typeof(CourseResponseDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
@@ -82,7 +90,8 @@ public class CoursesController(
             });
         }
 
-        var result = await courseService.CreateAsync(request, ct);
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var result = await courseService.CreateAsync(request with { InstructorId = userId }, ct);
 
         var location = linkGenerator.GetPathByName(
             HttpContext,
@@ -91,4 +100,29 @@ public class CoursesController(
 
         return Created(location, result);
     }
+
+    [HttpPut("{id:int}")]
+    [Authorize(Roles = "Instructor,Admin")]
+    public async Task<IActionResult> UpdateCourse(int id, [FromBody] UpdateCourseDto dto)
+    {
+        var course = await context.Courses.FirstOrDefaultAsync(c => c.Id == id);
+        if (course is null)
+        {
+            return NotFound();
+        }
+
+        var authResult = await authorizationService.AuthorizeAsync(User, course, "CanEditCourse");
+        if (!authResult.Succeeded)
+        {
+            return Forbid();
+        }
+
+        course.Title = dto.Title;
+        course.MaxCapacity = dto.MaxCapacity;
+        await context.SaveChangesAsync();
+
+        return NoContent();
+    }
 }
+
+public record UpdateCourseDto(string Title, int MaxCapacity);

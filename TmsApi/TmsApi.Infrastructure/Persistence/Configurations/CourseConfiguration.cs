@@ -22,7 +22,10 @@ public class CourseConfiguration : IEntityTypeConfiguration<Course>
                .IsRequired()
                .HasMaxLength(300);
 
-              builder.Property(c => c.MaxCapacity)
+        builder.Property(c => c.MaxCapacity)
                .IsRequired();
+
+        builder.Property(c => c.InstructorId)
+               .HasMaxLength(450);
     }
 }
