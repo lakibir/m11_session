@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using TmsApi.Application.DTOs;
 using TmsApi.Application.Interfaces;
 
@@ -8,6 +9,7 @@ namespace TmsApi.Api.Controllers;
 [Route("api/courses/{courseId:int}/enrollments")]
 [Tags("Enrollments")]
 [Produces("application/json")]
+[Authorize]
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
 public class EnrollmentsController(
     ICourseService courseService,

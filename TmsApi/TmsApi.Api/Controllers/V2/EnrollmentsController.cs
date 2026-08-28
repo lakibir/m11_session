@@ -1,6 +1,7 @@
 using Asp.Versioning;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using TmsApi.Api.Hubs;
@@ -16,6 +17,7 @@ namespace TmsApi.Api.Controllers.V2;
 [ApiController]
 [Route("api/v{version:apiVersion}/enrollments")]
 [ApiVersion("2.0")]
+[Authorize]
 public class EnrollmentsController(
     IMediator mediator,
     TmsDbContext context,
@@ -61,6 +63,7 @@ public class EnrollmentsController(
             {
                 var status = error.Code switch
                 {
+                    "student_not_found" => StatusCodes.Status404NotFound,
                     "course_not_found" => StatusCodes.Status404NotFound,
                     "course_full" or "already_enrolled" => StatusCodes.Status409Conflict,
                     _ => StatusCodes.Status400BadRequest

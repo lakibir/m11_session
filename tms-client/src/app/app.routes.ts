@@ -1,9 +1,15 @@
 import { Routes } from '@angular/router';
 import { roleGuard } from './guards/role.guard';
+import { authGuard } from './guards/auth.guard';
+import { guestGuard } from './guards/guest.guard';
 
 export const routes: Routes = [
+  { path: 'login', loadComponent: () => import('./features/auth/login.component').then(m => m.LoginComponent), canActivate: [guestGuard] },
+  { path: 'register', loadComponent: () => import('./features/auth/register.component').then(m => m.RegisterComponent), canActivate: [guestGuard] },
+  { path: 'signout', loadComponent: () => import('./features/auth/signout.component').then(m => m.SignoutComponent) },
   {
     path: 'dashboard',
+    canActivate: [authGuard, roleGuard('Student')],
     loadComponent: () =>
       import(
         './features/student-dashboard/student-dashboard.component'
@@ -11,6 +17,7 @@ export const routes: Routes = [
   },
   {
     path: 'courses/:id',
+    canActivate: [authGuard],
     loadComponent: () =>
       import('./features/course-detail/course-detail.component').then(
         (m) => m.CourseDetailComponent
@@ -18,6 +25,7 @@ export const routes: Routes = [
   },
   {
     path: 'enroll',
+    canActivate: [authGuard, roleGuard('Student')],
     loadComponent: () =>
       import('./features/enrollment-form/enrollment-form').then(
         (m) => m.EnrollmentFormComponent
@@ -25,6 +33,7 @@ export const routes: Routes = [
   },
   {
     path: 'enrollment-week',
+    canActivate: [authGuard, roleGuard('Student')],
     loadComponent: () =>
       import(
         './features/enrollment-week/enrollment-week.component'
@@ -32,6 +41,7 @@ export const routes: Routes = [
   },
   {
     path: 'enrollments',
+    canActivate: [authGuard],
     loadComponent: () =>
       import(
         './features/enrollment-list/enrollment-list.component'
@@ -39,6 +49,7 @@ export const routes: Routes = [
   },
   {
     path: 'grade-submission',
+    canActivate: [authGuard, roleGuard('Instructor')],
     loadComponent: () =>
       import('./features/grade-submission/grade-submission.component').then(
         (m) => m.GradeSubmissionComponent,
@@ -46,6 +57,7 @@ export const routes: Routes = [
   },
   {
     path: 'instructor',
+    canActivate: [authGuard, roleGuard('Instructor')],
     loadComponent: () =>
       import(
         './features/instructor-dashboard/instructor-dashboard'
@@ -57,7 +69,7 @@ export const routes: Routes = [
       import('./features/instructor-dashboard/instructor-dashboard').then(
         (m) => m.InstructorDashboardComponent
       ),
-    canActivate: [roleGuard('Admin')],
+    canActivate: [authGuard, roleGuard('Admin')],
   },
   {
     path: 'unauthorized',

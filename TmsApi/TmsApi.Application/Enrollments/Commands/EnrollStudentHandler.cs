@@ -19,6 +19,12 @@ public class EnrollStudentHandler(
                 EnrollmentError.CourseNotFound(command.CourseCode));
         }
 
+            if (!await enrollmentService.StudentExistsAsync(command.StudentId, ct))
+            {
+                return Result<EnrollmentCreated, EnrollmentError>.Failure(
+                EnrollmentError.StudentNotFound(command.StudentId));
+            }
+
         if (course.EnrollmentCount >= course.MaxCapacity)
         {
             return Result<EnrollmentCreated, EnrollmentError>.Failure(

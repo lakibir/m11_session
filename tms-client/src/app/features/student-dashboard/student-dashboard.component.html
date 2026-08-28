@@ -1,37 +1,31 @@
-<div class="dashboard">
-  <h1>Welcome, {{ studentName() }}</h1>
-  <p>Credits Earned: {{ earnedCredits() }}</p>
-  <p>Graduation Status: {{ graduationStatus() }}</p>
-  <p><a routerLink="/enroll">Open Enrollment Form</a></p>
-  <p><a routerLink="/enrollment-week">Open Enrollment Week</a></p>
-  <button (click)="registerForClass()">
-    Register for a Class (+3 credits)
-  </button>
-</div>
+<main class="student-page">
+  <section class="welcome-panel">
+    <div>
+      <p class="eyebrow">Student workspace</p>
+      <h1>Welcome back, {{ studentName() }}</h1>
+      <p class="welcome-copy">Find your next course, track your requests, and keep your learning plan moving.</p>
+      <a class="primary-action" routerLink="/enroll">Open enrollment <span aria-hidden="true">→</span></a>
+    </div>
+    <div class="welcome-symbol" aria-hidden="true"><span>My</span><strong>学</strong></div>
+  </section>
 
-<hr />
+  <section class="stats-row" aria-label="Learning overview">
+    <div class="stat"><span class="stat-label">Courses available</span><strong>{{ availableCourses().length }}</strong><span class="stat-detail">in the current catalog</span></div>
+    <div class="stat accent"><span class="stat-label">Open seats</span><strong>{{ openCourseCount() }}</strong><span class="stat-detail">courses accepting requests</span></div>
+    <div class="stat"><span class="stat-label">Enrollment history</span><strong>View</strong><a class="stat-link" routerLink="/enrollments">Review requests →</a></div>
+  </section>
 
-<h2>Course Catalog</h2>
-
-@if (coursesResource.isLoading()) {
-  <p>Fetching courses from the server...</p>
-} @else if (coursesResource.error()) {
-  <p>Could not load courses. Make sure your .NET API is running.</p>
-} @else {
-  <div class="grid">
-    @for (course of coursesResource.value()!; track course.id) {
-      <tms-course-card
-        [course]="course"
-        (enrollClicked)="handleEnroll($event)"
-      ></tms-course-card>
-    } @empty {
-      <p>No courses are available this term.</p>
+  <section class="catalog-section">
+    <div class="section-heading"><div><p class="eyebrow">Explore learning</p><h2>Course catalog</h2></div><a class="quiet-action" routerLink="/enrollment-week">View enrollment activity <span aria-hidden="true">→</span></a></div>
+    @if (coursesResource.isLoading()) {
+      <div class="loading-state" role="status">Loading the course catalog...</div>
+    } @else if (coursesResource.error()) {
+      <div class="notice error" role="alert">Course catalog is unavailable. Please check that the API is running.</div>
+    } @else {
+      <div class="grid">
+        @for (course of availableCourses(); track course.id) { <tms-course-card [course]="course" (enrollClicked)="handleEnroll($event)"></tms-course-card> }
+        @empty { <div class="empty-state">No courses are available this term.</div> }
+      </div>
     }
-  </div>
-}
-
-@if (selectedCourse(); as picked) {
-  <p class="selection-hint" role="status">
-    Last enrollment request: <strong>{{ picked.title }}</strong> ({{ picked.code }})
-  </p>
-}
+  </section>
+</main>

@@ -14,6 +14,7 @@ namespace TmsApi.Api.Controllers;
 [Route("api/courses")]
 [Tags("Courses")]
 [Produces("application/json")]
+[Authorize]
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
 public class CoursesController(
     ICourseService courseService,

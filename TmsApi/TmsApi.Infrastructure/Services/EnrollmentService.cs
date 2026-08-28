@@ -33,6 +33,9 @@ public class EnrollmentService(TmsDbContext context, ILogger<EnrollmentService> 
                 (e, c) => new { e, c })
             .AnyAsync(x => x.c.Code == courseCode, ct);
 
+    public Task<bool> StudentExistsAsync(int studentId, CancellationToken ct) =>
+        context.Students.AsNoTracking().AnyAsync(s => s.Id == studentId && s.IsActive && !s.IsDeleted, ct);
+
     public Task<List<Enrollment>> GetByStudentIdAsync(int studentId, CancellationToken ct) =>
         context.Enrollments
             .AsNoTracking()

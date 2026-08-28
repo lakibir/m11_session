@@ -1,5 +1,6 @@
 using Asp.Versioning;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.RateLimiting;
 using TmsApi.Application.Interfaces;
 
@@ -8,6 +9,7 @@ namespace TmsApi.Controllers.V2;
 [ApiController]
 [Route("api/v{version:apiVersion}/courses")]
 [ApiVersion("2.0")]
+[Authorize]
 public class CoursesController(ICachedCourseService cachedCourseService) : ControllerBase
 {
     [HttpGet]

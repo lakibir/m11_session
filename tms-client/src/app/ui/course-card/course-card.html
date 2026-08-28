@@ -1,20 +1,7 @@
-<div class="card">
-  <h3>{{ course().title }} ({{ course().code }})</h3>
-  <p>Enrolled {{ course().enrollmentCount }} of {{ course().maxCapacity }} seats</p>
-  
-  <span 
-    class="badge" 
-    [class.closed]="course().enrollmentCount >= course().maxCapacity">
-    {{ course().enrollmentCount >= course().maxCapacity ? "Full" : "Accepting enrollments" }}
-  </span>
-
-  <button 
-    (click)="enrollClicked.emit(course())" 
-    [disabled]="course().enrollmentCount >= course().maxCapacity">
-    Enroll
-  </button>
-  <h3>
-  <a [routerLink]="['/courses', course().id]">{{ course().title }}</a> 
-  ({{ course().code }})
-</h3>
-</div>
+<article class="card">
+  <div class="card-topline"><span class="course-code">{{ course().code }}</span><span class="badge" [class.closed]="course().enrollmentCount >= course().maxCapacity">{{ course().enrollmentCount >= course().maxCapacity ? 'Full' : 'Open' }}</span></div>
+  <h3><a [routerLink]="['/courses', course().id]">{{ course().title }}</a></h3>
+  <p class="capacity">{{ course().enrollmentCount }} of {{ course().maxCapacity }} seats filled</p>
+  <div class="capacity-track" aria-hidden="true"><span [style.width.%]="(course().enrollmentCount / course().maxCapacity) * 100"></span></div>
+  <button type="button" (click)="enrollClicked.emit(course())" [disabled]="course().enrollmentCount >= course().maxCapacity">{{ course().enrollmentCount >= course().maxCapacity ? 'Course full' : 'Request enrollment' }} <span aria-hidden="true">→</span></button>
+</article>

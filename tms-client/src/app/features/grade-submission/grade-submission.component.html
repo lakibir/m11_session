@@ -1,65 +1,68 @@
-<div class="max-w-md mx-auto my-8">
-  <mat-card class="shadow-xl rounded-2xl bg-slate-900 border border-slate-800 text-slate-100 p-6">
-    <mat-card-header class="mb-4">
-      <mat-card-title class="text-xl font-bold text-slate-100">Grade Submission Form</mat-card-title>
-      <mat-card-subtitle class="text-slate-400 text-sm">Instructor Midterm Grading</mat-card-subtitle>
-    </mat-card-header>
+<main class="grading-page">
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">Instructor workspace / assessment</p>
+      <h1>Midterm grading</h1>
+      <p class="intro">Review an approved enrollment and record its final midterm score.</p>
+    </div>
+    <div class="heading-mark" aria-hidden="true">A+</div>
+  </header>
 
-    <form [formGroup]="gradeForm" (ngSubmit)="onSubmit()">
-      <mat-card-content class="space-y-4">
-        <mat-form-field appearance="outline" class="w-full">
-          <mat-label>Student ID</mat-label>
-          <input matInput type="number" formControlName="studentId" />
-          <mat-error *ngIf="gradeForm.get('studentId')?.hasError('required')">
-            Student ID is required
-          </mat-error>
-          <mat-error *ngIf="gradeForm.get('studentId')?.hasError('min')">
-            Student ID must be at least 1
-          </mat-error>
-        </mat-form-field>
+  @if (store.error()) { <div class="notice error" role="alert">{{ store.error() }}</div> }
 
-        <mat-form-field appearance="outline" class="w-full">
-          <mat-label>Course ID</mat-label>
-          <input matInput type="number" formControlName="courseId" />
-          <mat-error *ngIf="gradeForm.get('courseId')?.hasError('required')">
-            Course ID is required
-          </mat-error>
-          <mat-error *ngIf="gradeForm.get('courseId')?.hasError('min')">
-            Course ID must be at least 1
-          </mat-error>
-        </mat-form-field>
+  <section class="grading-layout" aria-label="Midterm grade submission">
+    <div class="form-panel">
+      <div class="panel-heading">
+        <div><p class="panel-kicker">Grade entry</p><h2>Record a student result</h2></div>
+        <span class="secure-label">Instructor only</span>
+      </div>
 
-        <mat-form-field appearance="outline" class="w-full">
-          <mat-label>Score (0-100)</mat-label>
-          <input matInput type="number" formControlName="score" />
-          <mat-error *ngIf="gradeForm.get('score')?.hasError('required')">
-            Score is required
-          </mat-error>
-          <mat-error *ngIf="gradeForm.get('score')?.hasError('min') || gradeForm.get('score')?.hasError('max')">
-            Score must be between 0 and 100
-          </mat-error>
-        </mat-form-field>
+      @if (store.isLoading()) {
+        <div class="loading-state" role="status">Loading approved enrollments...</div>
+      } @else if (approvedEnrollments().length === 0) {
+        <div class="empty-state"><strong>No approved enrollments available</strong><span>Approve an enrollment before recording a grade.</span></div>
+      } @else {
+        <form [formGroup]="gradeForm" (ngSubmit)="onSubmit()" novalidate>
+          <label for="enrollment">Student and course</label>
+          <select id="enrollment" formControlName="enrollmentId" (change)="onEnrollmentChange()">
+            <option value="">Choose an approved enrollment</option>
+            @for (enrollment of approvedEnrollments(); track enrollment.id) {
+              <option [value]="enrollment.id">{{ enrollment.studentName }} · {{ enrollment.courseName }}</option>
+            }
+          </select>
+          @if (gradeForm.controls.enrollmentId.touched && gradeForm.controls.enrollmentId.hasError('required')) { <span class="field-error">Select a student before submitting.</span> }
 
-        <div *ngIf="isSubmitting" class="flex justify-center py-3">
-          <mat-spinner diameter="32"></mat-spinner>
-        </div>
+          @if (selectedEnrollment(); as enrollment) {
+            <div class="selection-summary">
+              <div><span>Student</span><strong>{{ enrollment.studentName }}</strong></div>
+              <div><span>Course</span><strong>{{ enrollment.courseName }}</strong></div>
+              <div><span>Enrollment</span><strong>{{ enrollment.enrolledAt | date: 'dd MMM yyyy' }}</strong></div>
+            </div>
+          }
 
-        <div *ngIf="submissionStatus" class="mt-4 p-3 rounded-lg bg-slate-800 text-sky-400 text-sm font-medium border border-slate-700">
-          {{ submissionStatus }}
-        </div>
-      </mat-card-content>
+          <label for="score">Midterm score <span class="label-note">out of 100</span></label>
+          <div class="score-input"><input id="score" type="number" min="0" max="100" formControlName="score" aria-describedby="score-help" /><span>/ 100</span></div>
+          <span id="score-help" class="field-help">Use a whole number from 0 to 100.</span>
+          @if (gradeForm.controls.score.touched && gradeForm.controls.score.invalid) { <span class="field-error">Enter a score between 0 and 100.</span> }
 
-      <mat-card-actions class="mt-4">
-        <button
-          mat-raised-button
-          color="primary"
-          type="submit"
-          [disabled]="gradeForm.invalid || isSubmitting"
-          class="w-full py-3 text-base font-semibold"
-        >
-          Submit Final Grade
-        </button>
-      </mat-card-actions>
-    </form>
-  </mat-card>
-</div>
+          @if (submissionStatus(); as status) { <div class="notice" [class.error]="status.type === 'error'" [class.success]="status.type === 'success'" role="status">{{ status.message }}</div> }
+          <button class="submit-button" type="submit" [disabled]="gradeForm.invalid || isSubmitting()">
+            @if (isSubmitting()) { <span class="button-spinner" aria-hidden="true"></span> Saving grade... } @else { Submit midterm grade }
+          </button>
+        </form>
+      }
+    </div>
+
+    <aside class="context-panel">
+      <span class="context-icon" aria-hidden="true">✓</span>
+      <h2>Before you submit</h2>
+      <ul>
+        <li>Confirm the student and course match the assessment sheet.</li>
+        <li>Scores are validated by the API before they are accepted.</li>
+        <li>A successful submission returns a unique record reference.</li>
+      </ul>
+      <div class="context-divider"></div>
+      <div class="context-stat"><strong>{{ approvedEnrollments().length }}</strong><span>approved enrollments ready to grade</span></div>
+    </aside>
+  </section>
+</main>

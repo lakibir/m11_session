@@ -33,7 +33,8 @@ public class TokenService
         {
             new Claim(ClaimTypes.NameIdentifier, user.Id),
             new Claim(ClaimTypes.Email, user.Email ?? string.Empty),
-            new Claim("FirstName", user.FirstName)
+            new Claim(ClaimTypes.Name, $"{user.FirstName} {user.LastName}".Trim()),
+            new Claim("display_name", $"{user.FirstName} {user.LastName}".Trim())
         };
 
         foreach (var role in roles)

@@ -1,9 +1,10 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { CourseCardComponent } from '../../ui/course-card/course-card';
 import { Course } from '../../models/course.model';
 import { CourseService } from '../../services/course.service';
+import { AuthService } from '../../services/auth.service';
 
 @Component({
   selector: 'app-student-dashboard',
@@ -13,14 +14,12 @@ import { CourseService } from '../../services/course.service';
 })
 export class StudentDashboardComponent {
   private api = inject(CourseService);
+  private auth = inject(AuthService);
+  private router = inject(Router);
 
-  // Existing Student Signals
-  studentName = signal('Liya Kebede');
-  earnedCredits = signal(45);
-
-  graduationStatus = computed(() =>
-    this.earnedCredits() >= 120 ? 'Eligible for Graduation' : 'In Progress',
-  );
+  studentName = computed(() => this.auth.currentUser()?.displayName ?? 'Student');
+  availableCourses = computed(() => this.coursesResource.value() ?? []);
+  openCourseCount = computed(() => this.availableCourses().filter((course) => course.enrollmentCount < course.maxCapacity).length);
 
   // Exercise 2 & 3: Selection and Catalog Signals[cite: 1]
   selectedCourse = signal<Course | null>(null);
@@ -28,13 +27,8 @@ export class StudentDashboardComponent {
     stream: () => this.api.getAll(),
   });
 
-  registerForClass() {
-    this.earnedCredits.update((c) => c + 3);
-  }
-
-  // Exercise 2: Event Handler[cite: 1]
   handleEnroll(course: Course) {
     this.selectedCourse.set(course);
-    console.log('Enrollment requested for:', course.title);
+    void this.router.navigate(['/enroll'], { queryParams: { courseCode: course.code } });
   }
 }

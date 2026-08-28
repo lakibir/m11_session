@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using System.ComponentModel.DataAnnotations;
 using TmsApi.Domain.Entities;
 using TmsApi.Infrastructure.Identity;
 using TmsApi.Infrastructure.Persistence;
@@ -13,34 +14,32 @@ namespace TmsApi.Api.Controllers;
 [ApiController]
 [ApiVersion("1.0")]
 [Route("api/v{version:apiVersion}/[controller]")]
-[AllowAnonymous]
 public class AuthController : ControllerBase
 {
     private readonly UserManager<TmsUser> _userManager;
-    private readonly RoleManager<IdentityRole> _roleManager;
     private readonly TmsDbContext _context;
     private readonly TokenService _tokenService;
 
     public AuthController(
         UserManager<TmsUser> userManager,
-        RoleManager<IdentityRole> roleManager,
         TmsDbContext context,
         TokenService tokenService)
     {
         _userManager = userManager;
-        _roleManager = roleManager;
         _context = context;
         _tokenService = tokenService;
     }
 
     public record RegisterRequest(
-        string Email,
-        string Password,
-        string FirstName,
-        string LastName,
-        string Role);
+        [param: Required, EmailAddress] string Email,
+        [param: Required, MinLength(12)] string Password,
+        [param: Required] string FirstName,
+        [param: Required] string LastName,
+        string? Role = null);
 
     [HttpPost("register")]
+    [AllowAnonymous]
+    [EnableRateLimiting("AuthLimiter")]
     public async Task<IActionResult> Register([FromBody] RegisterRequest request)
     {
         var existingUser = await _userManager.FindByEmailAsync(request.Email);
@@ -48,6 +47,12 @@ public class AuthController : ControllerBase
         {
             // Prevent account enumeration by returning a generic response
             return Ok(new { message = "Registration request received." });
+        }
+
+        var role = string.IsNullOrWhiteSpace(request.Role) ? "Student" : request.Role.Trim();
+        if (role is not ("Student" or "Instructor"))
+        {
+            return BadRequest(new { errors = new[] { "Registration is only available for Student or Instructor accounts." } });
         }
 
         var user = new TmsUser
@@ -65,13 +70,7 @@ public class AuthController : ControllerBase
             return BadRequest(new { errors });
         }
 
-        // Ensure requested role exists
-        if (!await _roleManager.RoleExistsAsync(request.Role))
-        {
-            await _roleManager.CreateAsync(new IdentityRole(request.Role));
-        }
-
-        await _userManager.AddToRoleAsync(user, request.Role);
+        await _userManager.AddToRoleAsync(user, role);
         return Ok(new { message = "Registration successful." });
     }
 
@@ -80,6 +79,7 @@ public class AuthController : ControllerBase
     [IgnoreAntiforgeryToken]
     [EnableRateLimiting("AuthLimiter")]
     [HttpPost("login")]
+    [AllowAnonymous]
     public async Task<IActionResult> Login([FromBody] LoginRequest request)
     {
         var user = await _userManager.FindByEmailAsync(request.Email);
@@ -119,20 +119,31 @@ public class AuthController : ControllerBase
         _context.RefreshTokens.Add(refreshToken);
         await _context.SaveChangesAsync();
 
+        Response.Cookies.Append("tms_refresh_token", refreshToken.Token, new CookieOptions
+        {
+            HttpOnly = true,
+            Secure = Request.IsHttps,
+            SameSite = SameSiteMode.Lax,
+            Expires = refreshToken.ExpiresAt,
+            IsEssential = true,
+            Path = "/api/v1/auth"
+        });
+
         return Ok(new
         {
-            accessToken,
-            refreshToken = refreshToken.Token
+            accessToken
         });
     }
 
-    public record RefreshRequest(string RefreshToken);
+    public record RefreshRequest(string? RefreshToken);
 
     [HttpPost("refresh")]
+    [AllowAnonymous]
     public async Task<IActionResult> Refresh([FromBody] RefreshRequest request)
     {
+        var refreshTokenValue = Request.Cookies["tms_refresh_token"] ?? request.RefreshToken;
         var storedToken = await _context.RefreshTokens
-            .FirstOrDefaultAsync(rt => rt.Token == request.RefreshToken);
+            .FirstOrDefaultAsync(rt => rt.Token == refreshTokenValue);
 
         if (storedToken == null)
         {
@@ -187,10 +198,38 @@ public class AuthController : ControllerBase
         var roles = await _userManager.GetRolesAsync(user);
         var newAccessToken = _tokenService.GenerateJwt(user, roles);
 
+        Response.Cookies.Append("tms_refresh_token", newRefreshToken.Token, new CookieOptions
+        {
+            HttpOnly = true,
+            Secure = Request.IsHttps,
+            SameSite = SameSiteMode.Lax,
+            Expires = newRefreshToken.ExpiresAt,
+            IsEssential = true,
+            Path = "/api/v1/auth"
+        });
+
         return Ok(new
         {
-            accessToken = newAccessToken,
-            refreshToken = newRefreshToken.Token
+            accessToken = newAccessToken
         });
+    }
+
+    [HttpPost("logout")]
+    [AllowAnonymous]
+    public async Task<IActionResult> Logout([FromBody] RefreshRequest? request)
+    {
+        var token = Request.Cookies["tms_refresh_token"] ?? request?.RefreshToken;
+        if (!string.IsNullOrWhiteSpace(token))
+        {
+            var storedToken = await _context.RefreshTokens.FirstOrDefaultAsync(rt => rt.Token == token);
+            if (storedToken is not null)
+            {
+                storedToken.IsRevoked = true;
+                await _context.SaveChangesAsync();
+            }
+        }
+
+        Response.Cookies.Delete("tms_refresh_token", new CookieOptions { HttpOnly = true, SameSite = SameSiteMode.Lax, Secure = Request.IsHttps, Path = "/api/v1/auth" });
+        return NoContent();
     }
 }

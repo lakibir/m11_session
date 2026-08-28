@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Asp.Versioning;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.RateLimiting;
 using TmsApi.Application.Transcripts;
 using TmsApi.Infrastructure.Transcripts;
@@ -14,6 +15,7 @@ namespace TmsApi.Api.Controllers.V2;
 [ApiController]
 [Route("api/v{version:apiVersion}/transcripts")]
 [ApiVersion("2.0")]
+[Authorize]
 public class TranscriptsController(
     Channel<TranscriptRequest> channel,
     ITranscriptStatusStore statusStore) : ControllerBase

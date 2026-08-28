@@ -1,13 +1,23 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity;
 using TmsApi.Domain.Entities;
+using TmsApi.Infrastructure.Identity;
 
 namespace TmsApi.Infrastructure.Persistence;
 
 public static class DataSeeder
 {
-    public static async Task SeedAsync(TmsDbContext context)
+    public static async Task SeedAsync(TmsDbContext context, RoleManager<IdentityRole> roleManager)
     {
         await context.Database.EnsureCreatedAsync();
+
+        foreach (var role in new[] { "Admin", "Instructor", "Student" })
+        {
+            if (!await roleManager.RoleExistsAsync(role))
+            {
+                await roleManager.CreateAsync(new IdentityRole(role));
+            }
+        }
 
         if (!await context.Students.AnyAsync())
         {

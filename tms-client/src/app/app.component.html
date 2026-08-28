@@ -1,40 +1,33 @@
-<div class="identity-demo-shell">
-  <header class="identity-demo-header">
-    <div>
-      <p class="eyebrow">Module 10 • Session 2</p>
-      <h1>{{ title() }}</h1>
-    </div>
-  </header>
+@if (isAuthenticated()) {
+	<header class="app-header">
+		<a class="brand" routerLink="/dashboard" aria-label="TMS home">
+			<span class="brand-mark">T</span>
+			<span><strong>TMS</strong><small>Training Management</small></span>
+		</a>
 
-  <section class="identity-demo-panel">
-    <div class="login-card">
-      <h2>Cookie-backed login</h2>
+		<nav class="primary-nav" aria-label="Primary navigation">
+			@if (isStudent()) {
+				<a routerLink="/dashboard" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">My learning</a>
+				<a routerLink="/enrollment-week" routerLinkActive="active">Browse courses</a>
+				<a routerLink="/enrollments" routerLinkActive="active">My enrollments</a>
+			}
+			@if (isInstructor()) {
+				<a routerLink="/instructor" routerLinkActive="active">Instructor workspace</a>
+				<a routerLink="/grade-submission" routerLinkActive="active">Grades</a>
+			}
+			@if (isAdmin()) {
+				<a routerLink="/admin/courses" routerLinkActive="active">Administration</a>
+			}
+		</nav>
 
-      <label for="email">Email</label>
-      <input id="email" type="email" [value]="email()" (input)="email.set($any($event.target).value)" />
+		<div class="account-menu">
+			<div class="account-copy">
+				<span>{{ currentUser()?.displayName }}</span>
+				<small>{{ currentUser()?.roles?.join(' / ') }}</small>
+			</div>
+			<button type="button" class="signout-button" (click)="signOut()" aria-label="Sign out">Sign out</button>
+		</div>
+	</header>
+}
 
-      <label for="password">Password</label>
-      <input id="password" type="password" [value]="password()" (input)="password.set($any($event.target).value)" />
-
-      <button type="button" (click)="login()">Log in</button>
-    </div>
-
-    <div class="session-card">
-      <h2>Session state</h2>
-      @if (currentUser(); as user) {
-        <p><strong>User:</strong> {{ user.displayName }}</p>
-        <p><strong>Role:</strong> {{ user.role }}</p>
-      } @else {
-        <p>No active session.</p>
-      }
-
-      <button type="button" (click)="triggerXsrfWrite()" [disabled]="!isAuthenticated()">
-        Trigger XSRF-protected write
-      </button>
-
-      <p class="status"><strong>Status:</strong> {{ status() }}</p>
-    </div>
-  </section>
-
-  <router-outlet />
-</div>
+<main class="app-content"><router-outlet /></main>

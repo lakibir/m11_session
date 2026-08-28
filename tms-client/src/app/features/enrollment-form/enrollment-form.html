@@ -1,64 +1,22 @@
-<h2>Course Enrollment</h2>
-
-@if (submitted()) {
-  <div class="success">
-    Enrollment submitted. Check the console for the payload.
-  </div>
-} @else {
-  <!-- [formGroup]="form" connects this <form> tag to the TypeScript form object you built above. -->
-  <!-- (ngSubmit)="submit()" calls your submit() method when the user presses Enter or clicks the submit button. -->
-  <form [formGroup]="form" (ngSubmit)="submit()">
-    <label for="studentId">Student ID</label>
-    <!-- formControlName="studentId" links this input to the 'studentId' field in the form group. -->
-    <!-- Angular keeps the TypeScript value and the on-screen input in sync automatically. -->
-    <input
-      id="studentId"
-      formControlName="studentId"
-      placeholder="e.g. STU-1234"
-    />
-    <!-- Show the error ONLY when the user has clicked into and out of the field (.touched) -->
-    <!-- AND the current value fails validation (.invalid). -->
-    @if (form.controls.studentId.touched && form.controls.studentId.invalid) {
-      <span class="error">Enter a valid Student ID (format: STU-0000)</span>
-    }
-
-    <label for="courseId">Course ID</label>
-    <input
-      id="courseId"
-      formControlName="courseId"
-      placeholder="e.g. 1 (TMS course primary key)"
-    />
-    @if (form.controls.courseId.touched && form.controls.courseId.invalid) {
-      <span class="error">Course ID is required</span>
-    }
-
-    <label for="term">Term</label>
-    <input id="term" formControlName="term" />
-
-    <label for="notes">Notes (optional)</label>
-    <textarea id="notes" formControlName="notes"></textarea>
-
-    <h3>Backup Courses</h3>
-    <!-- $index is a built-in variable inside @for loops — the current position (0, 1, 2...) -->
-    @for (backup of backups.controls; track $index) {
-      <div class="backup-row">
-        <!-- [formControl]="backup" connects this input to the specific FormControl object. -->
-        <!-- This is different from formControlName — formControlName looks up by string name, -->
-        <!-- while [formControl] binds directly to the control object in the array. -->
-        <input
-          [formControl]="backup"
-          [placeholder]="'Backup course ' + ($index + 1)"
-        />
-        <!-- type="button" prevents this from submitting the form. -->
-        <!-- Without type="button", any <button> inside a <form> defaults to type="submit". -->
-        <button type="button" (click)="removeBackup($index)">Remove</button>
-      </div>
-    }
-    <button type="button" (click)="addBackup()">Add Backup Course</button>
-
-    <hr />
-
-    <!-- [disabled]="form.invalid" disables the button when ANY field fails validation. -->
-    <button type="submit">Confirm Enrollment</button>
-  </form>
-}
+<main class="enrollment-page">
+  <header class="page-heading"><div><p class="eyebrow">Student workspace / enrollment</p><h1>Open enrollment</h1><p class="intro">Choose a course and send your enrollment request to the registrar.</p></div><div class="heading-mark" aria-hidden="true">01</div></header>
+  <section class="enrollment-layout" aria-label="Course enrollment form">
+    <div class="form-panel">
+      <div class="panel-heading"><div><p class="panel-kicker">Enrollment request</p><h2>Course details</h2></div><span class="required-note">Required fields marked *</span></div>
+      @if (isLoadingCourses()) { <div class="loading-state" role="status">Loading available courses...</div> } @else {
+        <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+          <label for="studentId">Student ID *</label><input id="studentId" type="number" min="1" formControlName="studentId" placeholder="e.g. 1" autocomplete="off" />
+          @if (form.controls.studentId.touched && form.controls.studentId.invalid) { <span class="field-error">Enter a valid numeric student ID.</span> }
+          <label for="courseCode">Course *</label>
+          <select id="courseCode" formControlName="courseCode"><option value="">Choose a course</option>@for (course of courses(); track course.id) { <option [value]="course.code" [disabled]="course.enrollmentCount >= course.maxCapacity">{{ course.code }} · {{ course.title }}{{ course.enrollmentCount >= course.maxCapacity ? ' (Full)' : '' }}</option> }</select>
+          @if (form.controls.courseCode.touched && form.controls.courseCode.invalid) { <span class="field-error">Choose an available course.</span> }
+          <label for="term">Term *</label><select id="term" formControlName="term"><option value="Fall 2026">Fall 2026</option><option value="Spring 2027">Spring 2027</option></select>
+          <label for="notes">Note to the registrar <span>(optional)</span></label><textarea id="notes" formControlName="notes" rows="4" placeholder="Add relevant context for your request"></textarea>
+          @if (result(); as status) { <div class="notice" [class.error]="status.type === 'error'" [class.success]="status.type === 'success'" role="status">{{ status.message }}</div> }
+          <button class="submit-button" type="submit" [disabled]="form.invalid || isSubmitting() || courses().length === 0">@if (isSubmitting()) { <span class="button-spinner" aria-hidden="true"></span> Sending request... } @else { Confirm enrollment }</button>
+        </form>
+      }
+    </div>
+    <aside class="context-panel"><span class="context-icon" aria-hidden="true">✓</span><h2>How it works</h2><ol><li><strong>Choose a course</strong><span>Select from courses with open capacity.</span></li><li><strong>Send your request</strong><span>The API checks availability and duplicates.</span></li><li><strong>Wait for approval</strong><span>Your instructor will review the request.</span></li></ol><div class="context-divider"></div><p class="context-footnote">Requests are added to your enrollment history immediately after submission.</p></aside>
+  </section>
+</main>

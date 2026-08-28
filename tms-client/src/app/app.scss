@@ -1,9 +1,26 @@
-.identity-demo-shell {
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: 2rem 1.5rem 3rem;
-  font-family: Arial, sans-serif;
-  color: #1f2937;
+:host { display: block; min-height: 100vh; background: #f4f7f6; color: #163b42; }
+.app-header { min-height: 72px; display: flex; align-items: center; gap: 2rem; padding: 0 5vw; background: #123e46; color: #fff; box-shadow: 0 3px 16px rgba(17, 49, 54, .16); }
+.brand { display: flex; align-items: center; gap: .7rem; color: #fff; text-decoration: none; min-width: 220px; }
+.brand-mark { display: grid; place-items: center; width: 35px; height: 35px; border-radius: 8px; background: #d6a85e; color: #123e46; font-size: 1.25rem; font-weight: 800; }
+.brand strong, .brand small { display: block; }
+.brand small { margin-top: 2px; color: #b9d0d0; font-size: .68rem; letter-spacing: .06em; text-transform: uppercase; }
+.primary-nav { display: flex; align-items: stretch; gap: .35rem; flex: 1; align-self: stretch; }
+.primary-nav a { display: flex; align-items: center; padding: 0 .8rem; border-bottom: 3px solid transparent; color: #d9e8e7; text-decoration: none; font-size: .9rem; }
+.primary-nav a:hover, .primary-nav a.active { border-bottom-color: #e2b768; color: #fff; }
+.account-menu { display: flex; align-items: center; gap: 1rem; }
+.account-copy { text-align: right; }
+.account-copy span, .account-copy small { display: block; }
+.account-copy small { margin-top: 3px; color: #b9d0d0; font-size: .72rem; }
+.signout-button { padding: .55rem .8rem; border: 1px solid #6f9998; border-radius: 5px; background: transparent; color: #fff; cursor: pointer; font: inherit; }
+.signout-button:hover { border-color: #e2b768; color: #e2b768; }
+.app-content { min-height: calc(100vh - 72px); }
+
+@media (max-width: 900px) {
+  .app-header { flex-wrap: wrap; gap: .5rem 1rem; padding: .75rem 1rem 0; }
+  .brand { min-width: 0; flex: 1; }
+  .account-copy { display: none; }
+  .primary-nav { order: 3; flex-basis: 100%; min-height: 42px; overflow-x: auto; }
+  .primary-nav a { white-space: nowrap; padding: 0 .55rem; font-size: .82rem; }
 }
 
 .identity-demo-header {
