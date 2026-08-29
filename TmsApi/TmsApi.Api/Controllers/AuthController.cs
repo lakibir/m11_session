@@ -97,6 +97,12 @@ public class AuthController : ControllerBase
         if (!validPassword)
         {
             await _userManager.AccessFailedAsync(user);
+
+            if (await _userManager.IsLockedOutAsync(user))
+            {
+                return StatusCode(423, new { detail = "Account locked due to multiple failed login attempts. Try again in 15 minutes." });
+            }
+
             return Unauthorized(new { detail = "Invalid credentials." });
         }
 
